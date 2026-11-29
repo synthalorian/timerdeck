@@ -1,0 +1,16 @@
+Id=backup-sync.service
+Triggers=
+Description=Nightly backup sync
+LoadState=loaded
+ActiveState=failed
+SubState=failed
+UnitFileState=static
+ActiveEnterTimestamp=
+InactiveEnterTimestamp=Sat 2026-11-28 03:00:07 EST
+Result=exit-code
+ExecMainStartTimestamp=Sat 2026-11-28 03:00:00 EST
+ExecMainStartTimestampMonotonic=100000000
+ExecMainExitTimestamp=Sat 2026-11-28 03:00:07 EST
+ExecMainExitTimestampMonotonic=107250000
+ExecMainCode=1
+ExecMainStatus=2

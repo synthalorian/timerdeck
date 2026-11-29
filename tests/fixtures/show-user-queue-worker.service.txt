@@ -1,0 +1,16 @@
+Id=queue-worker.service
+Triggers=
+Description=Queue worker (one job)
+LoadState=loaded
+ActiveState=inactive
+SubState=dead
+UnitFileState=disabled
+ActiveEnterTimestamp=
+InactiveEnterTimestamp=Sun 2026-11-29 02:54:17 EST
+Result=success
+ExecMainStartTimestamp=Sun 2026-11-29 02:54:17 EST
+ExecMainStartTimestampMonotonic=213905644699
+ExecMainExitTimestamp=Sun 2026-11-29 02:54:17 EST
+ExecMainExitTimestampMonotonic=213905702405
+ExecMainCode=1
+ExecMainStatus=0

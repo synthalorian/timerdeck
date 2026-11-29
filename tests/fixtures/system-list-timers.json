@@ -1,0 +1,50 @@
+[
+    {
+        "next": 1795940793736894,
+        "left": 1795940793736894,
+        "last": 1795844324559475,
+        "passed": 119372393511,
+        "unit": "man-db.timer",
+        "activates": "man-db.service"
+    },
+    {
+        "next": 1795941615317431,
+        "left": 1795941615317431,
+        "last": 1795938015316647,
+        "passed": 213063150683,
+        "unit": "snapper-cleanup.timer",
+        "activates": "snapper-cleanup.service"
+    },
+    {
+        "next": 1795985056570035,
+        "left": 1795985056570035,
+        "last": 1795898656569230,
+        "passed": 173704403267,
+        "unit": "systemd-tmpfiles-clean.timer",
+        "activates": "systemd-tmpfiles-clean.service"
+    },
+    {
+        "next": 1796014800000000,
+        "left": 1796014800000000,
+        "last": 1795928400819777,
+        "passed": 203448653813,
+        "unit": "shadow.timer",
+        "activates": "shadow.service"
+    },
+    {
+        "next": 1796018151555187,
+        "left": 1796018151555187,
+        "last": 1795929120823634,
+        "passed": 204168657670,
+        "unit": "plocate-updatedb.timer",
+        "activates": "plocate-updatedb.service"
+    },
+    {
+        "next": 1796370954410624,
+        "left": 1796370954410624,
+        "last": 1795411284320270,
+        "passed": 0,
+        "unit": "archlinux-keyring-wkd-sync.timer",
+        "activates": "archlinux-keyring-wkd-sync.service"
+    }
+]

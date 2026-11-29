@@ -1,0 +1,13 @@
+Id=systemd-tmpfiles-clean.timer
+Triggers=systemd-tmpfiles-clean.service
+Description=Daily Cleanup of Temporary Directories
+LoadState=loaded
+ActiveState=active
+SubState=waiting
+UnitFileState=static
+ActiveEnterTimestamp=Thu 2026-11-26 15:30:48 EST
+InactiveEnterTimestamp=
+Unit=systemd-tmpfiles-clean.service
+NextElapseUSecRealtime=
+LastTriggerUSec=Sat 2026-11-28 15:44:16 EST
+Result=success

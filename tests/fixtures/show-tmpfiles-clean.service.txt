@@ -1,0 +1,16 @@
+Id=systemd-tmpfiles-clean.service
+Triggers=
+Description=Cleanup of Temporary Directories
+LoadState=loaded
+ActiveState=inactive
+SubState=dead
+UnitFileState=static
+ActiveEnterTimestamp=
+InactiveEnterTimestamp=Sat 2026-11-28 15:44:16 EST
+Result=success
+ExecMainStartTimestamp=Sat 2026-11-28 15:44:16 EST
+ExecMainStartTimestampMonotonic=173704403879
+ExecMainExitTimestamp=Sat 2026-11-28 15:44:16 EST
+ExecMainExitTimestampMonotonic=173704431587
+ExecMainCode=1
+ExecMainStatus=0

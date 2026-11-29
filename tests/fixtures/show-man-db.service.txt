@@ -1,0 +1,16 @@
+Id=man-db.service
+Triggers=
+Description=Daily man-db regeneration
+LoadState=loaded
+ActiveState=inactive
+SubState=dead
+UnitFileState=static
+ActiveEnterTimestamp=
+InactiveEnterTimestamp=Sat 2026-11-28 00:38:45 EST
+Result=success
+ExecMainStartTimestamp=Sat 2026-11-28 00:38:44 EST
+ExecMainStartTimestampMonotonic=119372416302
+ExecMainExitTimestamp=Sat 2026-11-28 00:38:45 EST
+ExecMainExitTimestampMonotonic=119373363775
+ExecMainCode=1
+ExecMainStatus=0
