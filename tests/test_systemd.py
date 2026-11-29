@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
+
+import pytest
 
 from timerdeck.systemd import Systemd, SystemdError
 
@@ -103,3 +106,32 @@ def test_collect_ordering_none_next_last_and_status_error():
     assert rows[0].status.id == "queue-worker.service"
     assert rows[1].timer.next is None
     assert rows[1].status is None
+
+
+def _recording_runner() -> tuple[list[list[str]], Callable[[list[str]], str]]:
+    calls: list[list[str]] = []
+
+    def runner(argv: list[str]) -> str:
+        calls.append(list(argv))
+        return ""
+
+    return calls, runner
+
+
+def test_action_argv_system_scope():
+    calls, runner = _recording_runner()
+    Systemd(runner).action("start", "systemd-tmpfiles-clean.service", "system")
+    assert calls == [["systemctl", "start", "systemd-tmpfiles-clean.service"]]
+
+
+def test_action_argv_user_scope():
+    calls, runner = _recording_runner()
+    Systemd(runner).action("enable", "queue-worker.timer", "user")
+    assert calls == [["systemctl", "--user", "enable", "queue-worker.timer"]]
+
+
+def test_action_rejects_unknown_verb():
+    calls, runner = _recording_runner()
+    with pytest.raises(ValueError):
+        Systemd(runner).action("restart", "systemd-tmpfiles-clean.service", "system")
+    assert calls == []

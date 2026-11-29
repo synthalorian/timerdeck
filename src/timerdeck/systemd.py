@@ -9,6 +9,8 @@ from .parse import parse_journal, parse_list_timers, parse_show, parse_unit_stat
 
 Runner = Callable[[list[str]], str]
 
+ACTIONS = ("start", "stop", "enable", "disable")
+
 SHOW_PROPS = [
     "Id",
     "Description",
@@ -65,6 +67,12 @@ class Systemd:
             "--no-pager",
         ]
         return parse_journal(self.runner(argv))
+
+    def action(self, verb: str, unit: str, scope: str) -> None:
+        if verb not in ACTIONS:
+            raise ValueError(f"unknown verb {verb!r}; expected one of {ACTIONS}")
+        argv = ["systemctl", *self._scope_flags(scope), verb, unit]
+        self.runner(argv)
 
     def collect(self, scopes: list[str]) -> list[TimerRow]:
         rows: list[TimerRow] = []

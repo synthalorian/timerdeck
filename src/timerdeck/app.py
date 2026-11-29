@@ -9,6 +9,7 @@ from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Input, RichLog, Static
 
+from .confirm import ConfirmScreen
 from .format import format_duration, matches_filter, row_cells
 from .model import JournalEntry, TimerRow
 from .systemd import Systemd, SystemdError
@@ -34,6 +35,11 @@ class TimerDeckApp(App):
         Binding("r", "reload", "Reload"),
         Binding("/", "filter", "Filter"),
         Binding("escape", "clear_filter", "Clear filter"),
+        Binding("t", "run_now", "Run now (service)"),
+        Binding("s", "start", "Start timer"),
+        Binding("x", "stop", "Stop timer"),
+        Binding("e", "enable", "Enable timer"),
+        Binding("d", "disable", "Disable timer"),
     ]
 
     def __init__(
@@ -105,6 +111,58 @@ class TimerDeckApp(App):
         self.filter_input.add_class("hidden")
         self.table.focus()
 
+    def _current_row(self) -> TimerRow | None:
+        if self._current_row_key is None:
+            return None
+        return self._row_by_key(self._current_row_key)
+
+    def action_run_now(self) -> None:
+        row = self._current_row()
+        if row is None or not row.timer.activates:
+            return
+        self._confirm_action("start", row.timer.activates, row.timer.scope)
+
+    def action_start(self) -> None:
+        row = self._current_row()
+        if row is None:
+            return
+        self._confirm_action("start", row.timer.unit, row.timer.scope)
+
+    def action_stop(self) -> None:
+        row = self._current_row()
+        if row is None:
+            return
+        self._confirm_action("stop", row.timer.unit, row.timer.scope)
+
+    def action_enable(self) -> None:
+        row = self._current_row()
+        if row is None:
+            return
+        self._confirm_action("enable", row.timer.unit, row.timer.scope)
+
+    def action_disable(self) -> None:
+        row = self._current_row()
+        if row is None:
+            return
+        self._confirm_action("disable", row.timer.unit, row.timer.scope)
+
+    def _confirm_action(self, verb: str, unit: str, scope: str) -> None:
+        self.push_screen(
+            ConfirmScreen(f"{verb} {unit} ({scope})?"),
+            callback=lambda result: self._on_action_result(result, verb, unit, scope),
+        )
+
+    def _on_action_result(self, result: bool, verb: str, unit: str, scope: str) -> None:
+        if not result:
+            return
+        try:
+            self.systemd.action(verb, unit, scope)
+        except SystemdError as exc:
+            self.notify(str(exc), severity="error", title=f"{verb} {unit} failed")
+            return
+        self.notify(f"{verb} {unit}: ok")
+        self.reload()
+
     def reload(self) -> None:
         try:
             self.rows = self.systemd.collect(self.scopes)
@@ -117,18 +175,14 @@ class TimerDeckApp(App):
         current_key = self._current_row_key
         self.table.clear()
         now = self.now()
+        filter_text = self.filter_input.value
         for row in self.rows:
-            self.table.add_row(*row_cells(row, now), key=_row_key(row))
+            if matches_filter(row, filter_text):
+                self.table.add_row(*row_cells(row, now), key=_row_key(row))
         self._restore_cursor(current_key)
 
     def _apply_filter(self) -> None:
-        current_key = self._current_row_key
-        self.table.clear()
-        now = self.now()
-        for row in self.rows:
-            if matches_filter(row, self.filter_input.value):
-                self.table.add_row(*row_cells(row, now), key=_row_key(row))
-        self._restore_cursor(current_key)
+        self._fill_table()
 
     def _restore_cursor(self, row_key: str | None) -> None:
         if row_key is None:

@@ -123,3 +123,18 @@ async def test_reload_calls_list_timers_again():
         assert len(list_timer_calls(calls)) == 1
         await pilot.press("r")
         assert len(list_timer_calls(calls)) == 2
+
+
+@pytest.mark.asyncio
+async def test_reload_keeps_filter():
+    runner, _ = make_runner()
+    app = make_app(Systemd(runner))
+    async with app.run_test() as pilot:
+        assert app.table.row_count == 6
+        await pilot.press("/")
+        await pilot.press("t", "m", "p", "f", "i", "l", "e", "s")
+        assert app.table.row_count == 1
+        app.reload()
+        assert app.table.row_count == 1
+        row = app.table.get_row_at(0)
+        assert row[1] == "systemd-tmpfiles-clean.timer"
