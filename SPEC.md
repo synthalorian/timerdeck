@@ -1,4 +1,4 @@
-# timerwave: spec
+# timerdeck: spec
 
 A terminal dashboard for systemd timers and the services they trigger.
 
@@ -28,13 +28,13 @@ the real `systemctl`/`journalctl` for anything but read-only listing; all action
 
 ## Package layout
 ```
-src/timerwave/__init__.py      version
-src/timerwave/model.py         dataclasses
-src/timerwave/parse.py         pure parsers (no subprocess)
-src/timerwave/systemd.py       command runner with an injectable runner function, collect()
-src/timerwave/cli.py           argument parsing, --json, launches the app
-src/timerwave/app.py           Textual app
-src/timerwave/theme.py         colors and CSS
+src/timerdeck/__init__.py      version
+src/timerdeck/model.py         dataclasses
+src/timerdeck/parse.py         pure parsers (no subprocess)
+src/timerdeck/systemd.py       command runner with an injectable runner function, collect()
+src/timerdeck/cli.py           argument parsing, --json, launches the app
+src/timerdeck/app.py           Textual app
+src/timerdeck/theme.py         colors and CSS
 tests/                         pytest, fixtures in tests/fixtures captured from a real machine
 ```
 
