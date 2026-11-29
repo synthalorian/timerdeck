@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import ClassVar
 
+from rich.text import Text
 from textual.app import App
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
@@ -13,22 +14,27 @@ from .confirm import ConfirmScreen
 from .format import format_duration, matches_filter, row_cells
 from .model import JournalEntry, TimerRow
 from .systemd import Systemd, SystemdError
+from .theme import APP_CSS, ERROR, OK
 
 _COLUMNS = ("Scope", "Timer", "Next", "Last", "Result", "Exit", "Duration")
+_RESULT_INDEX = 4
 
 
 def _row_key(row: TimerRow) -> str:
     return f"{row.timer.scope}:{row.timer.unit}"
 
 
+def _shorten_scope(scope: str) -> str:
+    """Shorten the scope for display so all table columns fit at narrow widths."""
+    return "sys" if scope == "system" else scope
+
+
 class TimerDeckApp(App):
     """Terminal dashboard for systemd timers and the services they activate."""
 
-    CSS = """
-    .hidden {
-        display: none;
-    }
-    """
+    TITLE = "timerdeck"
+
+    CSS = APP_CSS
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("q", "quit", "Quit"),
@@ -52,6 +58,7 @@ class TimerDeckApp(App):
         now: Callable[[], datetime] | None = None,
     ) -> None:
         super().__init__()
+        self.sub_title = " + ".join(scopes)
         self.scopes = scopes
         self.systemd = systemd
         self.refresh_seconds = refresh_seconds
@@ -64,17 +71,22 @@ class TimerDeckApp(App):
 
     def compose(self):
         self.table = DataTable(id="timers", cursor_type="row", zebra_stripes=True)
+        # Tight padding so all seven columns fit at typical terminal widths.
+        self.table.cell_padding = 0
+        self.table.border_title = "timers"
         self.filter_input = Input(
             id="filter",
             placeholder="filter timers...",
             classes="hidden",
         )
         self.detail = Static(id="detail")
+        self.detail.border_title = "unit"
         self.journal = RichLog(id="journal", wrap=True, markup=False, max_lines=1000)
+        self.journal.border_title = "journal"
         return [
             Header(),
             self.filter_input,
-            Horizontal(self.table, Vertical(self.detail, self.journal)),
+            Horizontal(self.table, Vertical(self.detail, self.journal, id="right")),
             Footer(),
         ]
 
@@ -167,9 +179,13 @@ class TimerDeckApp(App):
         try:
             self.rows = self.systemd.collect(self.scopes)
         except SystemdError as exc:
-            self.detail.text = str(exc)
+            self._set_detail(str(exc))
             return
         self._fill_table()
+
+    def _set_detail(self, text: str) -> None:
+        """Set the detail pane text so the Static re-renders on screen."""
+        self.detail.update(text)
 
     def _fill_table(self) -> None:
         current_key = self._current_row_key
@@ -178,8 +194,21 @@ class TimerDeckApp(App):
         filter_text = self.filter_input.value
         for row in self.rows:
             if matches_filter(row, filter_text):
-                self.table.add_row(*row_cells(row, now), key=_row_key(row))
+                cells = list(row_cells(row, now))
+                cells[0] = _shorten_scope(cells[0])
+                self._color_result_cell(cells)
+                self.table.add_row(*cells, key=_row_key(row))
         self._restore_cursor(current_key)
+
+    def _color_result_cell(self, cells: list[str]) -> None:
+        """Color the Result cell: success in OK, other results in ERROR.
+
+        Empty results stay plain so `format.row_cells` keeps returning strings."""
+        result = cells[_RESULT_INDEX]
+        if result == "-":
+            return
+        style = OK if result == "success" else ERROR
+        cells[_RESULT_INDEX] = Text(result, style=f"color {style}")
 
     def _apply_filter(self) -> None:
         self._fill_table()
@@ -201,7 +230,7 @@ class TimerDeckApp(App):
     def _show_detail(self, row: TimerRow) -> None:
         status = row.status
         if status is None:
-            self.detail.text = "No status available for this unit."
+            self._set_detail("No status available for this unit.")
             return
         lines = [
             status.id,
@@ -218,7 +247,7 @@ class TimerDeckApp(App):
             lines.append(f"exited: {status.exited.astimezone():%Y-%m-%d %H:%M:%S}")
         if status.duration_s is not None:
             lines.append(f"duration: {format_duration(status.duration_s)}")
-        self.detail.text = "\n".join(lines)
+        self._set_detail("\n".join(lines))
 
     def _show_journal(self, row: TimerRow) -> None:
         service = row.timer.activates

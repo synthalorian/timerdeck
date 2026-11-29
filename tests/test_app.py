@@ -66,8 +66,20 @@ async def test_detail_pane_mentions_service_description():
     runner, _ = make_runner()
     app = make_app(Systemd(runner))
     async with app.run_test():
-        assert "Cleanup of Temporary Directories" in app.detail.text
-        assert "systemd-tmpfiles-clean.service" in app.detail.text
+        rendered = str(app.query_one("#detail").render())
+        assert "Cleanup of Temporary Directories" in rendered
+        assert "systemd-tmpfiles-clean.service" in rendered
+
+
+@pytest.mark.asyncio
+async def test_detail_pane_render_contains_service_description():
+    """The detail pane must actually re-render, not just hold the text attribute."""
+    runner, _ = make_runner()
+    app = make_app(Systemd(runner))
+    async with app.run_test():
+        rendered = str(app.query_one("#detail").render())
+        assert "Cleanup of Temporary Directories" in rendered
+        assert "systemd-tmpfiles-clean.service" in rendered
 
 
 @pytest.mark.asyncio
@@ -111,7 +123,8 @@ async def test_systemd_error_shown_in_detail():
     runner, _ = make_runner(fail_list_timers=True)
     app = make_app(Systemd(runner))
     async with app.run_test():
-        assert "exit code 5" in app.detail.text
+        rendered = str(app.query_one("#detail").render())
+        assert "exit code 5" in rendered
         assert app.table.row_count == 0
 
 

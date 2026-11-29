@@ -1,12 +1,28 @@
 [build-system]
 requires = ["hatchling"]
-build-backend = "hatchling"
+build-backend = "hatchling.build"
 
 [project]
 name = "timerdeck"
 version = "0.1.0"
+description = "A synthwave terminal dashboard for systemd timers"
+readme = "README.md"
+license = "MIT"
+authors = [{name = "synthalorian"}]
+keywords = ["systemd", "timers", "tui", "textual", "linux"]
 requires-python = ">=3.11"
 dependencies = ["textual>=0.80"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Systems Administration",
+    "License :: OSI Approved :: MIT License",
+]
+
+[project.urls]
+Homepage = "https://github.com/synthalorian/timerdeck"
+Issues = "https://github.com/synthalorian/timerdeck/issues"
 
 [project.scripts]
 timerdeck = "timerdeck.cli:main"
