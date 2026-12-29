@@ -94,6 +94,29 @@ async def test_journal_has_lines():
 
 
 @pytest.mark.asyncio
+async def test_journal_poll_includes_new_entry_with_same_timestamp():
+    entries = ['{"__REALTIME_TIMESTAMP":"1795940793736894","MESSAGE":"first"}']
+
+    def runner(argv: list[str]) -> str:
+        if argv[0] == "systemctl" and "list-timers" in argv:
+            return (FIXTURES / "system-list-timers.json").read_text()
+        if argv[0] == "systemctl" and "show" in argv:
+            return (FIXTURES / "show-tmpfiles-clean.service.txt").read_text()
+        if argv[0] == "journalctl":
+            return "\n".join(entries)
+        raise SystemdError(f"unexpected argv: {argv}")
+
+    app = make_app(Systemd(runner))
+    async with app.run_test():
+        entries.append('{"__REALTIME_TIMESTAMP":"1795940793736894","MESSAGE":"second"}')
+        app.poll_journal()
+        app.poll_journal()
+        text = journal_text(app.journal)
+        assert text.count("first") == 1
+        assert text.count("second") == 1
+
+
+@pytest.mark.asyncio
 async def test_filter_narrows_rows():
     runner, _ = make_runner()
     app = make_app(Systemd(runner))

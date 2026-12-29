@@ -67,7 +67,7 @@ class TimerDeckApp(App):
         self.now = now if now is not None else (lambda: datetime.now(UTC))
         self.rows: list[TimerRow] = []
         self._current_row_key: str | None = None
-        self._last_journal_time: datetime | None = None
+        self._journal_seen: set[JournalEntry] = set()
 
     def compose(self):
         self.table = DataTable(id="timers", cursor_type="row", zebra_stripes=True)
@@ -252,7 +252,7 @@ class TimerDeckApp(App):
     def _show_journal(self, row: TimerRow) -> None:
         service = row.timer.activates
         self.journal.clear()
-        self._last_journal_time = None
+        self._journal_seen = set()
         if not service:
             return
         try:
@@ -261,8 +261,7 @@ class TimerDeckApp(App):
             return
         for entry in entries:
             self.journal.write(self._format_journal_line(entry))
-        if entries:
-            self._last_journal_time = entries[-1].time
+        self._journal_seen = set(entries)
 
     def _format_journal_line(self, entry: JournalEntry) -> str:
         time = entry.time.astimezone().strftime("%H:%M:%S")
@@ -283,12 +282,10 @@ class TimerDeckApp(App):
             entries = self.systemd.journal(service, row.timer.scope, self.journal_lines)
         except SystemdError:
             return
-        last_time = self._last_journal_time
         for entry in entries:
-            if last_time is None or entry.time > last_time:
+            if entry not in self._journal_seen:
                 self.journal.write(self._format_journal_line(entry))
-                last_time = entry.time
-        self._last_journal_time = last_time
+        self._journal_seen = set(entries)
 
 
 def run_app(scopes: list[str], systemd: Systemd) -> int:
