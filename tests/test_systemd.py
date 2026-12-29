@@ -35,6 +35,36 @@ def test_default_runner_wraps_process_errors(monkeypatch, error, match):
         default_runner(["systemctl", "list-timers"])
 
 
+def test_default_runner_returns_stdout(monkeypatch):
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0, stdout="timer data\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    argv = ["systemctl", "--user", "list-timers"]
+    assert default_runner(argv) == "timer data\n"
+    assert calls == [
+        (
+            argv,
+            {"capture_output": True, "text": True, "check": False, "timeout": 15},
+        )
+    ]
+
+
+def test_default_runner_raises_for_nonzero_exit(monkeypatch):
+    def run(argv, **kwargs):
+        return subprocess.CompletedProcess(
+            argv, 5, stdout="ignored", stderr="  Unit not found.  \n"
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(SystemdError) as exc_info:
+        default_runner(["systemctl", "show", "missing.service"])
+    assert str(exc_info.value) == "exit code 5: Unit not found."
+
+
 def make_runner(
     system_fixtures: str = "system-list-timers.json",
     fail_units: set[str] | None = None,
@@ -123,6 +153,32 @@ def test_collect_ordering_none_next_last_and_status_error():
     assert rows[0].status.id == "queue-worker.service"
     assert rows[1].timer.next is None
     assert rows[1].status is None
+
+
+def test_collect_sorts_equal_next_times_by_unit_name():
+    def runner(argv: list[str]) -> str:
+        if "list-timers" in argv:
+            return """[
+                {"unit": "z-last.timer", "activates": "z.service", "next": 1000000},
+                {"unit": "a-first.timer", "activates": "a.service", "next": 1000000},
+                {"unit": "never.timer", "activates": "never.service", "next": null}
+            ]"""
+        if "show" in argv:
+            unit = argv[argv.index("show") + 1]
+            return f"Id={unit}\nResult=success\n"
+        raise AssertionError(f"unexpected argv: {argv}")
+
+    rows = Systemd(runner).collect(["system"])
+    assert [row.timer.unit for row in rows] == [
+        "a-first.timer",
+        "z-last.timer",
+        "never.timer",
+    ]
+    assert [row.status.id for row in rows if row.status is not None] == [
+        "a.service",
+        "z.service",
+        "never.service",
+    ]
 
 
 def _recording_runner() -> tuple[list[list[str]], Callable[[list[str]], str]]:
