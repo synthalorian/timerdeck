@@ -35,6 +35,11 @@ def test_usec_to_datetime_rejects_infinite_timestamp():
     assert usec_to_datetime(2**64 - 1) is None
 
 
+@pytest.mark.parametrize("value", [False, True, 1.5, "1000000"])
+def test_usec_to_datetime_rejects_non_integer_timestamps(value):
+    assert usec_to_datetime(value) is None
+
+
 def test_parse_list_timers_system():
     timers = parse_list_timers(fixture_text("system-list-timers.json"), "system")
     assert len(timers) == 6
@@ -65,6 +70,29 @@ def test_parse_list_timers_never_run():
     assert timers[0].unit == "backup-sync.timer"
     assert timers[0].next is None
     assert timers[0].last is None
+
+
+@pytest.mark.parametrize("text", ["not json", "{}", '"timer"', "null"])
+def test_parse_list_timers_rejects_invalid_top_level_payloads(text: str):
+    assert parse_list_timers(text, "user") == []
+
+
+def test_parse_list_timers_skips_non_object_entries():
+    text = """[
+        null,
+        42,
+        ["unit", "activates"],
+        {"unit": "valid.timer", "activates": "valid.service", "next": 1000000}
+    ]"""
+    assert parse_list_timers(text, "system") == [
+        Timer(
+            scope="system",
+            unit="valid.timer",
+            activates="valid.service",
+            next=datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC),
+            last=None,
+        )
+    ]
 
 
 @pytest.mark.parametrize(
@@ -152,6 +180,19 @@ def test_parse_unit_status_timer():
     assert status.sub_state == "waiting"
 
 
+def test_parse_unit_status_ignores_invalid_execution_values():
+    status = parse_unit_status(
+        {
+            "ExecMainCode": "exited",
+            "ExecMainStatus": "not-an-integer",
+            "ExecMainStartTimestampMonotonic": "2000000",
+            "ExecMainExitTimestampMonotonic": "1000000",
+        }
+    )
+    assert status.exit_status is None
+    assert status.duration_s is None
+
+
 def test_parse_journal():
     entries = parse_journal(fixture_text("journal-tmpfiles-clean.jsonl"))
     assert len(entries) == 7
@@ -174,6 +215,21 @@ def test_parse_journal_skips_blank_and_garbage():
     entries = parse_journal(text + "\n\n   \nnot json at all\n[1, 2, 3]\n")
     assert len(entries) == 7
     assert entries[-1].message == "hi\ufffd"
+
+
+def test_parse_journal_skips_invalid_timestamps_and_defaults_optional_fields():
+    text = """{"__REALTIME_TIMESTAMP": true, "MESSAGE": "boolean timestamp"}
+{"__REALTIME_TIMESTAMP": "invalid", "MESSAGE": "invalid timestamp"}
+{"MESSAGE": "missing timestamp"}
+{"__REALTIME_TIMESTAMP": "1000000", "PRIORITY": "invalid", "_PID": false, "MESSAGE": 7}
+"""
+    entries = parse_journal(text)
+    assert len(entries) == 1
+    assert entries[0].time == datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC)
+    assert entries[0].priority == 6
+    assert entries[0].identifier == ""
+    assert entries[0].pid is None
+    assert entries[0].message == ""
 
 
 def test_timer_row_to_dict():
