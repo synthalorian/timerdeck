@@ -50,6 +50,10 @@ def test_format_relative_none():
     assert format_relative(None, NOW) == "-"
 
 
+def test_format_relative_now():
+    assert format_relative(NOW, NOW) == "0s ago"
+
+
 def test_format_relative_future():
     assert format_relative(NOW + timedelta(seconds=45), NOW) == "in 45s"
     assert format_relative(NOW + timedelta(minutes=12), NOW) == "in 12m"

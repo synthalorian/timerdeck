@@ -27,7 +27,7 @@ def format_relative(dt: datetime | None, now: datetime) -> str:
         unit = f"{seconds // _HOUR}h {seconds % _HOUR // _MINUTE}m"
     else:
         unit = f"{seconds // _DAY}d {seconds % _DAY // _HOUR}h"
-    return f"in {unit}" if dt >= now else f"{unit} ago"
+    return f"in {unit}" if dt > now else f"{unit} ago"
 
 
 def format_duration(seconds: float | None) -> str:
