@@ -14,7 +14,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 11, 29, 8, 0, 0, tzinfo=UTC)
 
 
-def make_runner(fail_list_timers: bool = False):
+def make_runner(fail_list_timers: bool = False, fail_status: bool = False):
     calls: list[list[str]] = []
 
     def runner(argv: list[str]) -> str:
@@ -25,6 +25,8 @@ def make_runner(fail_list_timers: bool = False):
                     raise SystemdError("exit code 5: Unit not found")
                 return (FIXTURES / "system-list-timers.json").read_text()
             if "show" in argv:
+                if fail_status:
+                    raise SystemdError("exit code 5: Unit not found")
                 return (FIXTURES / "show-tmpfiles-clean.service.txt").read_text()
         if argv[0] == "journalctl":
             return (FIXTURES / "journal-tmpfiles-clean.jsonl").read_text()
@@ -152,6 +154,16 @@ async def test_systemd_error_shown_in_detail():
 
 
 @pytest.mark.asyncio
+async def test_missing_status_shown_in_detail():
+    runner, _ = make_runner(fail_status=True)
+    app = make_app(Systemd(runner))
+    async with app.run_test():
+        rendered = str(app.query_one("#detail").render())
+        assert "No status available for this unit." in rendered
+        assert app.table.row_count == 6
+
+
+@pytest.mark.asyncio
 async def test_reload_calls_list_timers_again():
     runner, calls = make_runner()
     app = make_app(Systemd(runner))
@@ -174,3 +186,22 @@ async def test_reload_keeps_filter():
         assert app.table.row_count == 1
         row = app.table.get_row_at(0)
         assert row[1] == "systemd-tmpfiles-clean.timer"
+
+
+@pytest.mark.asyncio
+async def test_reload_preserves_selected_row():
+    runner, _ = make_runner()
+    app = make_app(Systemd(runner))
+    async with app.run_test() as pilot:
+        target = "systemd-tmpfiles-clean.timer"
+        target_index = next(i for i, row in enumerate(app.rows) if row.timer.unit == target)
+        for _ in range(target_index):
+            await pilot.press("down")
+            await pilot.pause()
+        assert app.table.get_row_at(app.table.cursor_row)[1] == target
+
+        app.reload()
+        await pilot.pause()
+
+        assert app.table.cursor_row == target_index
+        assert app.table.get_row_at(app.table.cursor_row)[1] == target
