@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+import subprocess
 
 import pytest
 
-from timerdeck.systemd import Systemd, SystemdError
+from timerdeck.systemd import Systemd, SystemdError, default_runner
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -16,6 +17,22 @@ UNIT_FILES = {
     "queue-worker.service": "show-user-queue-worker.service.txt",
     "backup-sync.service": "show-failed.service.txt",
 }
+
+
+@pytest.mark.parametrize(
+    ("error", "match"),
+    [
+        (FileNotFoundError(2, "No such file or directory"), "could not execute systemctl"),
+        (subprocess.TimeoutExpired(["systemctl"], 15), "timed out after 15s"),
+    ],
+)
+def test_default_runner_wraps_process_errors(monkeypatch, error, match):
+    def fail_run(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(subprocess, "run", fail_run)
+    with pytest.raises(SystemdError, match=match):
+        default_runner(["systemctl", "list-timers"])
 
 
 def make_runner(

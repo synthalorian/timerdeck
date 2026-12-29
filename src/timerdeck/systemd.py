@@ -33,7 +33,12 @@ class SystemdError(Exception):
 
 
 def default_runner(argv: list[str]) -> str:
-    result = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=15)
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=15)
+    except subprocess.TimeoutExpired as exc:
+        raise SystemdError(f"{argv[0]} timed out after {exc.timeout}s") from exc
+    except OSError as exc:
+        raise SystemdError(f"could not execute {argv[0]}: {exc}") from exc
     if result.returncode != 0:
         raise SystemdError(f"exit code {result.returncode}: {result.stderr.strip()}")
     return result.stdout
