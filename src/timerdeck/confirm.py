@@ -40,8 +40,8 @@ class ConfirmScreen(ModalScreen[bool]):
 
     def compose(self):
         question = Static(self.question, id="question")
-        yes = Button("Yes", id="yes", action="confirm_yes")
-        no = Button("No", id="no", action="confirm_no")
+        yes = Button("Yes", id="yes", action="screen.confirm_yes")
+        no = Button("No", id="no", action="screen.confirm_no")
         return [Vertical(question, Horizontal(yes, no, id="confirm-buttons"), id="confirm-box")]
 
     def action_confirm_yes(self) -> None:
