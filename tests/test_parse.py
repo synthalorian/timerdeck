@@ -31,6 +31,10 @@ def test_usec_to_datetime_edges():
     )
 
 
+def test_usec_to_datetime_rejects_infinite_timestamp():
+    assert usec_to_datetime(2**64 - 1) is None
+
+
 def test_parse_list_timers_system():
     timers = parse_list_timers(fixture_text("system-list-timers.json"), "system")
     assert len(timers) == 6

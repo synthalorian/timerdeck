@@ -13,7 +13,10 @@ def usec_to_datetime(value: int | None) -> datetime | None:
     if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
         return None
     seconds, micros = divmod(value, 1_000_000)
-    return datetime.fromtimestamp(seconds, tz=UTC).replace(microsecond=micros)
+    try:
+        return datetime.fromtimestamp(seconds, tz=UTC).replace(microsecond=micros)
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def parse_list_timers(text: str, scope: str) -> list[Timer]:
