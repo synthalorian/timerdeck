@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import runpy
 from pathlib import Path
 
 import pytest
@@ -106,6 +107,21 @@ def test_scope_flags_reach_runner():
     ]
 
 
+def test_interactive_mode_delegates_scopes_and_exit_status(monkeypatch):
+    calls = []
+
+    def run_app(scopes, systemd):
+        calls.append((scopes, systemd))
+        return 7
+
+    monkeypatch.setattr("timerdeck.app.run_app", run_app)
+    runner, runner_calls = make_runner()
+    systemd = Systemd(runner)
+    assert main(["--all"], systemd=systemd) == 7
+    assert calls == [(["user", "system"], systemd)]
+    assert runner_calls == []
+
+
 def test_user_and_system_are_conflicting():
     with pytest.raises(SystemExit) as exc_info:
         main(["--user", "--system"])
@@ -131,3 +147,17 @@ def test_scopes_from_args():
     assert scopes_from_args(parser.parse_args(["--user"])) == ["user"]
     assert scopes_from_args(parser.parse_args(["--system"])) == ["system"]
     assert scopes_from_args(parser.parse_args(["--all"])) == ["user", "system"]
+
+
+def test_module_entry_point_exits_with_cli_status(monkeypatch):
+    calls = []
+
+    def fake_main():
+        calls.append("called")
+        return 3
+
+    monkeypatch.setattr("timerdeck.cli.main", fake_main)
+    with pytest.raises(SystemExit) as exc_info:
+        runpy.run_module("timerdeck.__main__", run_name="__main__")
+    assert exc_info.value.code == 3
+    assert calls == ["called"]
